@@ -306,14 +306,15 @@ function partsHtml() {
 }
 const conjuge = d => d.temPart === 'Sim' ? d.parts.find(p => ['Cônjuge', 'Companheiro(a)'].includes(p.parent)) : null;
 function dpsHtml(k, titulo, ok) {
-  return `<h3>${titulo}</h3><div class="grid">
+  const porOutro = k === 'dpsC';
+  return `<h3>${titulo}</h3>${porOutro ? '<div class="note">Você pode responder pelo seu cônjuge ou companheiro(a). Confirme as respostas com essa pessoa antes de continuar.</div>' : ''}<div class="grid">
     ${field(`seg.${k}.altura`, 'Altura aproximada (m)', { w: 'h keep', mask: 'altura', v: 'altura', ph: '1,70' })}
     ${field(`seg.${k}.peso`, 'Peso aproximado (kg)', { w: 'h keep', mask: 'peso', v: 'peso', ph: '70' })}
   </div>` + DPS.map(([q, , texto], i) => `<p class="qt"><b>${i + 2}.</b> ${texto}</p><div class="grid">
     ${opts(`seg.${k}.${q}`, 'Resposta', ['Sim', 'Não'])}
     <div class="f${getP(`seg.${k}.${q}`) === 'Sim' ? '' : ' hidden'}" data-exp="seg.${k}.${q}" style="padding:0">${field(`seg.${k}.${q}x`, 'Explique', { area: 1 })}</div>
   </div>`).join('') + `<div class="note">${DPS_TEXTO}</div>
-  <label class="chk"><input type="checkbox" name="seg.${ok}" ${getP('seg.' + ok) ? 'checked' : ''} required><span>Li e concordo com a declaração acima, e respondi pessoalmente e com a verdade.</span></label>
+  <label class="chk"><input type="checkbox" name="seg.${ok}" ${getP('seg.' + ok) ? 'checked' : ''} required><span>${porOutro ? 'Li e concordo com a declaração acima. Respondi em nome do meu cônjuge ou companheiro(a), com o conhecimento dessa pessoa, e as informações são verdadeiras.' : 'Li e concordo com a declaração acima, e respondi pessoalmente e com a verdade.'}</span></label>
   <div class="f"><span class="err">Marque a declaração para continuar</span></div>`;
 }
 function bensHtml() {
@@ -385,11 +386,11 @@ function summaryHtml() {
   return sections(S).map(s => `<div class="sum"><div class="sh">${s.title}<button type="button" class="lnk" data-go="${s.k}">Editar</button></div><dl>${s.rows.filter(r => r[1]).map(([a, b]) => a === '#sub' ? `<div class="sub">${esc(b)}</div>` : `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`).join('');
 }
 function cell(lb, v, s) { return `<div class="c s${s}"><small>${lb}</small><div>${esc(v || '—')}</div></div>`; }
-function dpsDoc(d, nome, cpf, x) {
+function dpsDoc(d, nome, cpf, x, porTitular) {
   return `<div class="pg nova"><div class="dh"><img src="logo.png" alt="${EMPRESA}"><div class="tt"><b>Declaração Pessoal de Saúde e Atividade</b><span>Seguro de Vida</span></div></div>
   <div class="blk"><div class="sec">QUESTIONÁRIO</div><div class="tb">${cell('Proponente', nome, 8)}${cell('CPF', cpf, 4)}${cell('1. Altura aproximada', x.altura ? x.altura + ' m' : '', 6)}${cell('Peso aproximado', x.peso ? x.peso + ' kg' : '', 6)}</div></div>
   ${DPS.map(([q, , texto], i) => `<div class="qa blk"><p><span>${i + 2}. ${texto}</span><b>${esc(x[q] || '—')}</b></p>${x[q] === 'Sim' ? `<div>Explicação: ${esc(x[q + 'x'])}</div>` : ''}</div>`).join('')}
-  <div class="blk"><p class="decl">${DPS_TEXTO}</p><div class="sig"><div class="c"><small>Local e data</small><div>Rio de Janeiro, RJ – ${esc(d.quando.split(' ')[0])}</div></div><div class="c"><small>Aceite eletrônico do proponente</small><div>${esc(nome)} — confirmado em ${esc(d.quando)}</div></div></div></div></div>`;
+  <div class="blk"><p class="decl">${DPS_TEXTO}</p><div class="sig"><div class="c"><small>Local e data</small><div>Rio de Janeiro, RJ – ${esc(d.quando.split(' ')[0])}</div></div><div class="c"><small>${porTitular ? 'Respondido pelo titular em nome do cônjuge/companheiro(a)' : 'Aceite eletrônico do proponente'}</small><div>${esc(porTitular ? d.t.nome : nome)} — confirmado em ${esc(d.quando)}</div></div></div></div></div>`;
 }
 function benDoc(d, g) {
   return `<div class="pg nova"><div class="dh"><img src="logo.png" alt="${EMPRESA}"><div class="tt"><b>Designação de Beneficiários</b><span>Seguro de Vida</span></div></div>
@@ -412,7 +413,7 @@ function docHtml(d) {
   <div class="blk"><p class="decl">Eu, titular/responsável, declaro ter lido e revisado todos os dados preenchidos neste formulário, inclusive os dados pessoais dos participantes nele presentes, e certifico que estão todos corretos, me responsabilizando por qualquer problema futuro.</p>
   <div class="sig"><div class="c"><small>Aceite eletrônico do titular/responsável</small><div>${esc(t.nome)} — confirmado em ${esc(d.quando)}</div></div><div class="c"><small>Consultor de vendas</small><div>${esc(d.cons.nome || '')}</div></div></div>
   <div class="dfoot">Será um prazer ter você como cliente! ♥</div></div>
-</div>` + (g.titular === 'Sim' ? dpsDoc(d, t.nome, t.cpf, g.dps || {}) + benDoc(d, g) : '') + (cj && g.conj === 'Sim' ? dpsDoc(d, cj.nome, cj.cpf, g.dpsC || {}) : '');
+</div>` + (g.titular === 'Sim' ? dpsDoc(d, t.nome, t.cpf, g.dps || {}) + benDoc(d, g) : '') + (cj && g.conj === 'Sim' ? dpsDoc(d, cj.nome, cj.cpf, g.dpsC || {}, true) : '');
 }
 const fileName = d => 'Proposta - ' + (d.t.nome || 'cliente').replace(/[^\p{L}\p{N} ]/gu, '').trim() + '.pdf';
 // O PDF é sempre montado numa cópia com largura de folha A4, para sair igual no celular e no computador.
