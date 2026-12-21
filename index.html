@@ -9,6 +9,7 @@
 <style>
 :root{--r:#d6212b;--rd:#b0141d;--rl:#fdeced;--ink:#1d2228;--mut:#6b7280;--line:#d8dce2;--bg:#f6f6f7}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--r);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:16px 12px 40px}
 .card{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -72,7 +73,7 @@ footer{color:#fff;text-align:center;font-size:13px;margin-top:16px;opacity:.9}
 .docv .wrap{max-width:860px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .tools .btn{width:auto;flex:1 1 200px}
-#doc{background:#fff;width:794px;max-width:100%;margin:0 auto;color:#1d2228;font:13px/1.35 Arial,Helvetica,sans-serif}
+#doc{background:#fff;width:794px;margin:0 auto;color:#1d2228;font:13px/1.35 Arial,Helvetica,sans-serif}
 .pg{padding:22px 30px 0}
 .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:10px}
 .dh img{height:62px}
@@ -82,6 +83,7 @@ footer{color:#fff;text-align:center;font-size:13px;margin-top:16px;opacity:.9}
 .meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;border:1px solid #e3b5b8;border-radius:8px;padding:8px 10px;margin:4px 0 2px}
 .meta b{color:var(--r)}
 .blk{break-inside:avoid;page-break-inside:avoid;margin-top:12px}
+.blk.cont{margin-top:0}
 .sec{background:var(--r);color:#fff;text-align:center;font-weight:800;letter-spacing:.5px;font-size:13px;padding:4px;border-radius:4px 4px 0 0}
 .tb{display:grid;grid-template-columns:repeat(12,1fr);border:1px solid #cfd3d9;border-top:0}
 .c{border-top:1px solid #cfd3d9;border-left:1px solid #cfd3d9;padding:4px 7px 5px;min-height:34px}
@@ -95,7 +97,7 @@ footer{color:#fff;text-align:center;font-size:13px;margin-top:16px;opacity:.9}
 .sig{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
 .sig .c{border:1px solid #cfd3d9;border-top:4px solid var(--r)}
 .dfoot{margin-top:14px;background:var(--r);color:#fff;font-weight:800;text-align:center;padding:8px;border-radius:6px;font-size:13px}
-@media print{body,.docv{background:#fff}.tools,footer{display:none}.wrap{padding:0;max-width:none}#doc{width:auto}.pg{padding:0}@page{size:A4;margin:12mm}}
+@media print{body,.docv{background:#fff}.tools,footer{display:none}.wrap{padding:0;max-width:none}#doc{width:auto;zoom:1!important}.pg{padding:0}@page{size:A4;margin:12mm}}
 </style>
 </head>
 <body>
@@ -299,7 +301,7 @@ function docHtml(d) {
   <div class="dh"><img src="logo.png" alt="${EMPRESA}"><div class="tt"><b>Proposta de Adesão</b><span>Cobertura: Assistência funeral</span></div></div>
   <div class="meta"><span><b>Formalização:</b> À distância (formulário online)</span><span><b>Data da proposta:</b> ${esc(d.quando.split(' ')[0])}</span>${d.cons.plano ? `<span><b>Plano:</b> ${esc(d.cons.plano)}</span>` : ''}<span><b>Pet Assist:</b> ${pets.length ? 'Sim' : 'Não'}</span><span><b>Consultor(a):</b> ${esc(d.cons.nome || '—')}</span></div>
   <div class="blk"><div class="sec">TITULAR</div><div class="tb">${cell('Nome', t.nome, 9)}${cell('Sexo', t.sexo, 3)}${cell('Nascimento', t.nasc, 3)}${cell('Idade', age(t.nasc), 2)}${cell('CPF', t.cpf, 4)}${cell('Profissão', t.prof, 3)}</div></div>
-  ${parts.length ? `<div class="blk"><div class="sec">DEMAIS PARTICIPANTES DA PROPOSTA</div><div class="tb">${parts.map((x, i) => `${cell(`${i + 1}. Nome`, x.nome, 4)}${cell('Nascimento', x.nasc, 2)}${cell('Idade', age(x.nasc), 1)}${cell('Sexo', x.sexo, 2)}${cell('CPF', x.cpf, 3)}${cell('Parentesco', x.parent, 12)}`).join('')}</div></div>` : ''}
+  ${parts.map((x, i) => `<div class="blk${i ? ' cont' : ''}">${i ? '' : '<div class="sec">DEMAIS PARTICIPANTES DA PROPOSTA</div>'}<div class="tb">${cell(`${i + 1}. Nome`, x.nome, 4)}${cell('Nascimento', x.nasc, 2)}${cell('Idade', age(x.nasc), 1)}${cell('Sexo', x.sexo, 2)}${cell('CPF', x.cpf, 3)}${cell('Parentesco', x.parent, 12)}</div></div>`).join('')}
   <div class="blk"><div class="sec">ENDEREÇO</div><div class="tb">${cell('CEP', e.cep, 3)}${cell('Logradouro', endereco(e), 9)}${cell('Bairro', e.bairro, 5)}${cell('Cidade', e.cidade, 5)}${cell('UF', e.uf, 2)}${cell('Ponto de referência', e.ref, 12)}</div></div>
   <div class="blk"><div class="sec">CONTATO</div><div class="tb">${cell('C1', c.tel1, 4)}${cell('WhatsApp', c.wa1, 2)}${cell('C2', c.tel2, 4)}${cell('WhatsApp', c.tel2 ? c.wa2 : '', 2)}${cell('E-mail', c.email, 12)}</div></div>
   <div class="blk"><div class="sec">PAGAMENTO</div><div class="tb">${cell('Forma de pagamento', p.forma, 6)}${cell('Vencimento (fixo)', p.venc ? 'Dia ' + p.venc : '', 6)}</div></div>
@@ -310,9 +312,15 @@ function docHtml(d) {
 </div>`;
 }
 const fileName = d => 'Proposta - ' + (d.t.nome || 'cliente').replace(/[^\p{L}\p{N} ]/gu, '').trim() + '.pdf';
-async function makePdf(el, d) {
+// O PDF é sempre montado numa cópia com largura de folha A4, para sair igual no celular e no computador.
+async function makePdf(d) {
   if (!window.html2pdf) throw new Error('pdf');
-  return html2pdf().set({ margin: [8, 8, 8, 8], filename: fileName(d), image: { type: 'jpeg', quality: .95 }, html2canvas: { scale: 2, useCORS: true, windowWidth: 794 }, jsPDF: { unit: 'mm', format: 'a4' }, pagebreak: { mode: ['css'], avoid: '.blk' } }).from(el).outputPdf('blob');
+  const el = document.createElement('div'); el.id = 'doc'; el.innerHTML = docHtml(d);
+  return html2pdf().set({ margin: [8, 0, 8, 0], filename: fileName(d), image: { type: 'jpeg', quality: .95 }, html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 794 }, jsPDF: { unit: 'mm', format: 'a4' }, pagebreak: { mode: ['css'], avoid: '.blk' } }).from(el).outputPdf('blob');
+}
+// Na tela, a folha inteira é reduzida até caber na largura do aparelho.
+function ajustaFolha() {
+  const el = $('#doc'); if (el) el.style.zoom = Math.min(1, (document.documentElement.clientWidth - 24) / 794);
 }
 
 /* ============ Telas ============ */
@@ -466,8 +474,9 @@ async function renderDoc(code, curto) {
   let d; try { if (curto) { const r = await api(API + '?id=' + encodeURIComponent(code)); if (!r.ok) throw 0; d = r.dados; } else d = await unpack(code); if (!d || !d.t) throw 0; } catch (e) { $('#app').innerHTML = shell('<main><h1>Link inválido</h1><p class="lead">Não foi possível abrir esta proposta. Peça ao cliente para enviar novamente.</p></main>'); return; }
   document.title = 'Proposta – ' + (d.t.nome || 'cliente');
   $('#app').innerHTML = `<div class="tools"><button class="btn" id="pdf">📄 Baixar PDF</button><button class="btn ghost" id="prn">🖨️ Imprimir</button></div><div id="doc">${docHtml(d)}</div><p class="hint" id="m" style="text-align:center"></p>`;
+  ajustaFolha(); window.addEventListener('resize', ajustaFolha);
   $('#prn').onclick = () => window.print();
-  $('#pdf').onclick = async () => { $('#m').textContent = 'Gerando PDF…'; try { const blob = await makePdf($('#doc'), d); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(d); document.body.appendChild(a); a.click(); a.remove(); $('#m').textContent = ''; } catch (e) { $('#m').textContent = 'Não foi possível gerar o PDF. Use Imprimir → Salvar como PDF.'; } };
+  $('#pdf').onclick = async () => { $('#m').textContent = 'Gerando PDF…'; try { const blob = await makePdf(d); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(d); document.body.appendChild(a); a.click(); a.remove(); $('#m').textContent = ''; } catch (e) { $('#m').textContent = 'Não foi possível gerar o PDF. Use Imprimir → Salvar como PDF.'; } };
 }
 
 /* ============ Início ============ */
