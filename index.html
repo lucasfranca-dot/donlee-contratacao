@@ -289,18 +289,6 @@ function sections(d) {
 function summaryHtml() {
   return sections(S).map(s => `<div class="sum"><div class="sh">${s.title}<button type="button" class="lnk" data-go="${s.k}">Editar</button></div><dl>${s.rows.filter(r => r[1]).map(([a, b]) => a === '#sub' ? `<div class="sub">${esc(b)}</div>` : `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`).join('');
 }
-function whatsText(d, link) {
-  const L = ['| *Donlee Assistencial*', '', '✍️ *CONTRATAÇÃO – PROPOSTA PREENCHIDA*'];
-  if (d.cons.plano) L.push('Plano: ' + d.cons.plano);
-  const em = { Titular: '👤', Participantes: '👥', 'Endereço': '🏠', Contato: '☎️', Pagamento: '💵', 'Pet Assist': '🐾' };
-  sections(d).forEach(s => {
-    L.push('', `${em[s.title]} *${s.title}*`);
-    s.rows.filter(r => r[1]).forEach(([a, b]) => L.push(a === '#sub' ? `_${b}_` : `→ ${a}: ${b}`));
-  });
-  L.push('', `✅ Dados revisados e confirmados pelo cliente em ${d.quando}.`);
-  if (link) L.push('', '📄 *Proposta completa para imprimir/PDF:*', link);
-  return L.join('\n');
-}
 function cell(lb, v, s) { return `<div class="c s${s}"><small>${lb}</small><div>${esc(v || '—')}</div></div>`; }
 function docHtml(d) {
   const t = d.t, e = d.e, c = d.ct, p = d.pg;
@@ -410,7 +398,8 @@ async function finish() {
   d.cons = CONS; d.quando = now();
   const base = location.href.split(/[?#]/)[0];
   const link = base + '#p=' + await pack(d);
-  const text = whatsText(d, link);
+  const primeiro = (CONS.nome || '').trim().split(/\s+/)[0];
+  const text = `${primeiro || 'Olá'}, aqui está a proposta preenchida.\n\n${link}`;
   const wa = `https://wa.me/${CONS.wa}?text=${encodeURIComponent(text)}`;
   $('#app').innerHTML = shell(`<main class="ok">
     <svg viewBox="0 0 24 24" fill="none" stroke="#1fa855" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" fill="#e9f8ef"/><path d="m7.5 12.3 3 3 6-6.6"/></svg>
@@ -418,28 +407,8 @@ async function finish() {
     <p class="lead">Toque no botão verde para enviar sua proposta para ${CONS.nome ? '<b>' + esc(CONS.nome) + '</b>' : 'o consultor'} no WhatsApp. A mensagem já vai preenchida, é só tocar em <b>enviar</b>.</p>
     <div class="stack" style="text-align:left">
       <a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${waIco}Enviar pelo WhatsApp</a>
-      <button type="button" class="btn ghost" id="pdfBtn">📄 Baixar minha proposta em PDF</button>
-      <p class="hint" id="pdfMsg" style="text-align:center"></p>
-      <button type="button" class="lnk" id="restart" style="width:100%">Preencher uma nova proposta</button>
     </div></main>`);
   window.scrollTo(0, 0);
-  const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px';
-  holder.innerHTML = `<div id="doc">${docHtml(d)}</div>`;
-  $('#pdfBtn').onclick = async () => {
-    const msg = $('#pdfMsg'); msg.textContent = 'Gerando PDF…';
-    try {
-      document.body.appendChild(holder);
-      const blob = await makePdf(holder.firstElementChild, d);
-      const file = new File([blob], fileName(d), { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: fileName(d) }); msg.textContent = ''; return; } catch (e) { if (e.name === 'AbortError') { msg.textContent = ''; return; } }
-      }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(d); document.body.appendChild(a); a.click(); a.remove();
-      msg.textContent = 'PDF baixado ✓';
-    } catch (e) { msg.textContent = 'Não foi possível gerar o PDF neste aparelho. Não se preocupe: a mensagem do WhatsApp já leva tudo.'; }
-    finally { holder.remove(); }
-  };
-  $('#restart').onclick = () => { if (!window.confirm || confirm('Apagar os dados preenchidos e começar de novo?')) { S = blank(); save(); renderStep(); } };
 }
 
 /* ============ Tela do consultor: gerar link ============ */
