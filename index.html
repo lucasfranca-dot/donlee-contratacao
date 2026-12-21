@@ -105,6 +105,8 @@ footer{color:#fff;text-align:center;font-size:13px;margin-top:16px;opacity:.9}
 <script>
 {
 /* ============ Configuração ============ */
+// Endereço do App Script da Planilha Google (termina em /exec). Vazio = link longo, sem planilha.
+const API = '';
 const EMPRESA = 'Donlee Assistencial';
 const MAX_PART = 10, MAX_PET = 5;
 const PARENTESCO = ['Cônjuge','Companheiro(a)','Filho(a)','Enteado(a)','Pai','Mãe','Sogro(a)','Irmão(ã)','Neto(a)','Avô/Avó','Tio(a)','Sobrinho(a)','Genro/Nora','Outro'];
@@ -397,7 +399,15 @@ async function finish() {
   const d = JSON.parse(JSON.stringify({ t: S.t, temPart: S.temPart, parts: S.parts, e: S.e, ct: S.ct, pg: S.pg, temPet: S.temPet, pets: S.pets }));
   d.cons = CONS; d.quando = now();
   const base = location.href.split(/[?#]/)[0];
-  const link = base + '#p=' + await pack(d);
+  $('#app').innerHTML = shell('<main class="ok"><h1>Preparando sua proposta…</h1><p class="lead">Só um instante.</p></main>');
+  let link = '';
+  if (API) {
+    try {
+      const r = await api(API, { method: 'POST', body: JSON.stringify({ acao: 'salvar', base, dados: d }) });
+      if (r.ok && /^[A-Z0-9]{8,16}$/.test(r.id)) link = base + '#' + r.id;
+    } catch (e) {}
+  }
+  if (!link) link = base + '#p=' + await pack(d);
   const primeiro = (CONS.nome || '').trim().split(/\s+/)[0];
   const text = `${primeiro || 'Olá'}, aqui está a proposta preenchida.\n\n${link}`;
   const wa = `https://wa.me/${CONS.wa}?text=${encodeURIComponent(text)}`;
@@ -446,9 +456,14 @@ function renderGerador() {
 }
 
 /* ============ Tela do escritório: proposta recebida ============ */
-async function renderDoc(code) {
+async function api(url, opt = {}) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
+  try { const r = await fetch(url, { ...opt, signal: ac.signal }); return await r.json(); } finally { clearTimeout(tm); }
+}
+async function renderDoc(code, curto) {
   document.body.classList.add('docv');
-  let d; try { d = await unpack(code); } catch (e) { $('#app').innerHTML = shell('<main><h1>Link inválido</h1><p class="lead">Não foi possível abrir esta proposta. Peça ao cliente para enviar novamente.</p></main>'); return; }
+  if (curto) $('#app').innerHTML = shell('<main><h1>Abrindo proposta…</h1></main>');
+  let d; try { if (curto) { const r = await api(API + '?id=' + encodeURIComponent(code)); if (!r.ok) throw 0; d = r.dados; } else d = await unpack(code); if (!d || !d.t) throw 0; } catch (e) { $('#app').innerHTML = shell('<main><h1>Link inválido</h1><p class="lead">Não foi possível abrir esta proposta. Peça ao cliente para enviar novamente.</p></main>'); return; }
   document.title = 'Proposta – ' + (d.t.nome || 'cliente');
   $('#app').innerHTML = `<div class="tools"><button class="btn" id="pdf">📄 Baixar PDF</button><button class="btn ghost" id="prn">🖨️ Imprimir</button></div><div id="doc">${docHtml(d)}</div><p class="hint" id="m" style="text-align:center"></p>`;
   $('#prn').onclick = () => window.print();
@@ -456,8 +471,9 @@ async function renderDoc(code) {
 }
 
 /* ============ Início ============ */
-const hp = /^#p=(.+)$/.exec(location.hash);
+const hp = /^#p=(.+)$/.exec(location.hash), hid = /^#([A-Z0-9]{8,16})$/.exec(location.hash);
 if (hp) renderDoc(hp[1]);
+else if (hid && API) renderDoc(hid[1], true);
 else if (CONS.wa.length >= 12) { bindForm(); if (S.step >= STEPS.length) S.step = 0; renderStep(); }
 else renderGerador();
 }
