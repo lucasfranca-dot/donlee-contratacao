@@ -84,6 +84,15 @@ footer{color:#fff;text-align:center;font-size:13px;margin-top:16px;opacity:.9}
 .meta b{color:var(--r)}
 .blk{break-inside:avoid;page-break-inside:avoid;margin-top:12px}
 .blk.cont{margin-top:0}
+.nova{break-before:page;page-break-before:always;border-top:2px dashed #d8dce2}
+.qa{border:1px solid #cfd3d9;border-top:2px solid var(--r);padding:7px 9px;margin-top:8px;break-inside:avoid}
+.qa p{margin:0;display:flex;gap:14px;padding-right:8px}.qa p span{flex:1}.qa p b{flex:none;width:32px;color:var(--r)}
+.qa div{margin-top:4px;font-weight:600;overflow-wrap:anywhere}
+textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;min-height:80px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--r);box-shadow:0 0 0 3px var(--rl)}
+.bad textarea{border-color:var(--r);background:#fff7f7}
+h3{color:var(--r);font-size:18px;margin:22px 0 8px}
+.qt{font-size:15px;margin:16px 0 6px}
 .sec{background:var(--r);color:#fff;text-align:center;font-weight:800;letter-spacing:.5px;font-size:13px;padding:4px;border-radius:4px 4px 0 0}
 .tb{display:grid;grid-template-columns:repeat(12,1fr);border:1px solid #cfd3d9;border-top:0}
 .c{border-top:1px solid #cfd3d9;border-left:1px solid #cfd3d9;padding:4px 7px 5px;min-height:34px}
@@ -114,6 +123,16 @@ const MAX_PART = 10, MAX_PET = 5;
 const PARENTESCO = ['Cônjuge','Companheiro(a)','Filho(a)','Enteado(a)','Pai','Mãe','Sogro(a)','Irmão(ã)','Neto(a)','Avô/Avó','Tio(a)','Sobrinho(a)','Genro/Nora','Outro'];
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const PLANOS = ['Individual','Duo','Família','Família Plus'];
+const MAX_BEN = 5, VALOR_SEGURO = 'R$ 10.000,00';
+// Perguntas da Declaração Pessoal de Saúde e Atividade (mesmo texto da folha física). O 2º item é o rótulo curto do resumo.
+const DPS = [
+  ['q2', 'Pressão, coração, diabetes e outras', 'Tem problema de pressão alta ou cardíaco? Tem diabetes? Tem stress, ansiedade, depressão, insônia ou algum distúrbio psiquiátrico? Teve AVC (Acidente Vascular Cerebral)? Tem alguma doença crônica, congênita, doenças renais, doenças hepáticas? Se positivo, qual doença? Alguma vez apresentou problemas ou distúrbios respiratórios? Utiliza algum medicamento de uso contínuo não mencionado antes? Há quanto tempo? Quais tratamentos realiza?'],
+  ['q3', 'Câncer', 'Tem ou teve algum tipo de câncer? Quando?'],
+  ['q4', 'Dor crônica / doença neurológica', 'Tem algum tipo de dor crônica (braços, pés, pernas, coluna cervical, enxaquecas, outras) ou esclerose múltipla, hérnias, doença neurológica degenerativa, Doença de Alzheimer, Doença de Parkinson? Há quanto tempo? Quais tratamentos realiza?'],
+  ['q5', 'Internação / cirurgia / afastamento', 'Alguma vez precisou ficar internado(a) e/ou afastado por doença ou precisou submeter-se a uma cirurgia? Se sim, informar data, duração e razão.'],
+  ['q6', 'Deficiência', 'Tem algum grau de deficiência visual, auditiva ou de membros? Qual? Qual o grau?']
+];
+const DPS_TEXTO = 'Declaro, para os devidos fins e efeitos, que as informações prestadas são verdadeiras e completas, estando ciente de que, de acordo com o artigo 766 do código civil brasileiro, se o segurado, por si ou por seu representante, fizer declarações inexatas ou omitir circunstâncias que possam influir na aceitação da proposta ou na taxa do prêmio, perderá o direito à garantia, além de ficar obrigado ao prêmio vencido. Autorizo a sulamérica a buscar, se necessário, novos subsídios para análise e verificação das informações aqui prestadas no momento da contratação e efetuar a inclusão de informações, sinistros e ocorrências relacionadas ao presente seguro, em banco de dados, aos quais a seguradora poderá recorrer para análise de riscos atuais e futuros e na liquidação de processos de sinistros.';
 
 /* ============ Utilidades ============ */
 const $ = s => document.querySelector(s);
@@ -133,6 +152,10 @@ const svg = (k, c = 'currentColor') => `<svg viewBox="0 0 24 24" fill="none" str
 const waIco = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
 
 const masks = {
+  altura: v => { v = dig(v).slice(0, 3); return v.length > 1 ? v[0] + ',' + v.slice(1) : v; },
+  peso: v => dig(v).slice(0, 3),
+  pct: v => dig(v).slice(0, 3),
+  valor: v => { const n = +dig(v).slice(0, 7); return n ? 'R$ ' + (n / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''; },
   date: v => { v = dig(v).slice(0, 8); return v.replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2})\/(\d{2})(\d)/, '$1/$2/$3'); },
   cpf: v => { v = dig(v).slice(0, 11); return v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); },
   cep: v => { v = dig(v).slice(0, 8); return v.replace(/^(\d{5})(\d)/, '$1-$2'); },
@@ -149,6 +172,10 @@ const validators = {
   cep: v => dig(v).length === 8 ? '' : 'CEP incompleto',
   phone: v => dig(v).length >= 10 ? '' : 'Telefone incompleto',
   email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'E-mail inválido',
+  altura: v => { const n = +dig(v); return /^\d,\d\d$/.test(v) && n >= 50 && n <= 250 ? '' : 'Informe a altura, ex.: 1,70'; },
+  peso: v => +v >= 2 && +v <= 350 ? '' : 'Informe o peso em kg',
+  pct: v => +v >= 1 && +v <= 100 ? '' : 'De 1 a 100',
+  valor: v => +dig(v) > 0 ? '' : 'Informe o valor da cotação',
   petnasc: v => v.trim().length ? '' : 'Informe a data ou a idade'
 };
 const normWa = v => { v = dig(v); if (v.length === 10 || v.length === 11) v = '55' + v; return v; };
@@ -172,10 +199,10 @@ async function unpack(s) {
 const q = new URLSearchParams(location.search);
 const CONS = { nome: (q.get('n') || '').slice(0, 40), wa: normWa(q.get('c')), plano: PLANOS.includes(q.get('p')) ? q.get('p') : '' };
 const KEY = 'donlee-contratacao-' + CONS.wa;
-const blank = () => ({ t: {}, temPart: '', parts: [], e: {}, ct: {}, pg: {}, temPet: '', pets: [], aceite: false, step: 0 });
+const blank = () => ({ t: {}, temPart: '', parts: [], seg: {}, e: {}, ct: {}, pg: {}, temPet: '', pets: [], aceite: false, step: 0 });
 let S = blank();
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.t) S = Object.assign(blank(), s); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S, (k, v) => ['dps', 'dpsC', 'okDps', 'okDpsC'].includes(k) ? undefined : v)); } catch (e) {} };
 const getP = path => path.split('.').reduce((o, k) => o == null ? o : o[k], S);
 const setP = (path, val) => { const ks = path.split('.'); let o = S; ks.slice(0, -1).forEach(k => { if (o[k] == null) o[k] = {}; o = o[k]; }); o[ks.at(-1)] = val; save(); };
 
@@ -183,7 +210,9 @@ const setP = (path, val) => { const ks = path.split('.'); let o = S; ks.slice(0,
 function field(name, lb, o = {}) {
   const v = getP(name) ?? '';
   const req = o.opt ? '' : 'required';
-  const inner = o.sel
+  const inner = o.area
+    ? `<textarea id="${name}" name="${name}" ${req} maxlength="400">${esc(v)}</textarea>`
+    : o.sel
     ? `<select id="${name}" name="${name}" ${req}><option value="">Selecione…</option>${o.sel.map(x => `<option ${x == v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`
     : `<input id="${name}" name="${name}" type="${o.type || 'text'}" value="${esc(v)}" ${req} ${o.mask ? `data-mask="${o.mask}" inputmode="numeric"` : ''} ${o.v ? `data-v="${o.v}"` : ''} ${o.ac ? `autocomplete="${o.ac}"` : ''} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} ${o.up ? 'autocapitalize="words"' : ''} maxlength="${o.max || 120}">`;
   return `<div class="f ${o.w || ''}"><label for="${name}">${lb}${o.opt ? ' <em>(opcional)</em>' : ''}</label>${inner}<span class="err">${o.msg || 'Preencha este campo'}</span></div>`;
@@ -199,7 +228,7 @@ const STEPS = [
     <h1>Olá! Vamos fazer sua contratação 😊</h1>
     <p class="lead">Preencha seus dados com calma, passo a passo. Leva poucos minutos e, no final, tudo vai direto para ${CONS.nome ? `<b>${esc(CONS.nome)}</b>, seu consultor(a)` : 'o seu consultor(a)'} pelo WhatsApp.</p>
     <div class="stack">
-      ${[['user', 'Seus dados (titular)'], ['users', 'Participantes do plano'], ['home', 'Endereço'], ['phone', 'Contato'], ['money', 'Pagamento'], ['paw', 'Pet (se quiser incluir)']].map(([k, t]) => `<div style="display:flex;align-items:center;gap:12px;color:var(--r);font-weight:700"><span style="width:28px;height:28px">${svg(k)}</span><span style="color:var(--ink)">${t}</span></div>`).join('')}
+      ${[['user', 'Seus dados (titular)'], ['users', 'Participantes do plano'], ['check', 'Seguro de vida (opcional)'], ['home', 'Endereço'], ['phone', 'Contato'], ['money', 'Pagamento'], ['paw', 'Pet (se quiser incluir)']].map(([k, t]) => `<div style="display:flex;align-items:center;gap:12px;color:var(--r);font-weight:700"><span style="width:28px;height:28px">${svg(k)}</span><span style="color:var(--ink)">${t}</span></div>`).join('')}
     </div>
     <div class="note">🔒 Seus dados não ficam salvos neste site. Eles são enviados somente para a ${EMPRESA}, pelo WhatsApp, quando você concluir.</div>
     ${CONS.plano ? `<p class="hint">Plano escolhido: <b>${esc(CONS.plano)}</b></p>` : ''}` },
@@ -216,6 +245,14 @@ const STEPS = [
     <h2>${svg('users')}Participantes</h2><p class="lead">Pessoas que também terão a cobertura do plano.</p>
     <div class="grid">${opts('temPart', 'Vai incluir participantes?', ['Sim', 'Não'])}</div>
     <div id="partList">${S.temPart === 'Sim' ? partsHtml() : ''}</div>` },
+  { id: 'seguro', name: 'Seguro de vida', html: () => `
+    <h2>${svg('check')}Seguro de vida</h2><p class="lead">Opcional. Cobertura de <b>${VALOR_SEGURO}</b>: morte natural, morte acidental e invalidez por acidente.</p>
+    <div class="note">A contratação do seguro está sujeita à análise e aprovação, com base na Declaração Pessoal de Saúde.</div>
+    <div class="grid">
+      ${opts('seg.titular', 'Titular contrata o seguro de vida?', ['Sim', 'Não'])}
+      ${conjuge(S) ? opts('seg.conj', `${esc(conjuge(S).parent)} (${esc(conjuge(S).nome || 'sem nome')}) contrata o seguro de vida?`, ['Sim', 'Não']) : ''}
+    </div>
+    <div id="segBox">${segHtml()}</div>` },
   { id: 'endereco', name: 'Endereço', html: () => `
     <h2>${svg('home')}Endereço</h2><p class="lead">Digite o CEP que preenchemos o resto para você.</p>
     <div class="grid">
@@ -241,6 +278,8 @@ const STEPS = [
   { id: 'pagamento', name: 'Pagamento', html: () => `
     <h2>${svg('money')}Pagamento</h2><p class="lead">Escolha como prefere pagar as mensalidades.</p>
     <div class="grid">
+      ${field('pg.valor', 'Valor mensal da cotação', { mask: 'valor', v: 'valor', ph: 'R$ 0,00', msg: 'Informe o valor da cotação' })}
+      <p class="hint" style="grid-column:span 6;margin:-6px 0 0">Digite o valor que o seu consultor informou na cotação.</p>
       ${opts('pg.forma', 'Forma de pagamento', ['Carnê', 'Cartão de crédito'])}
       ${field('pg.venc', 'Dia de vencimento', { sel: Array.from({ length: 30 }, (_, i) => String(i + 1).padStart(2, '0')), msg: 'Escolha o dia (01 a 30)' })}
     </div>` },
@@ -265,6 +304,54 @@ function partsHtml() {
     ${field(`parts.${i}.cpf`, 'CPF', { mask: 'cpf', v: 'cpf', ph: '000.000.000-00', opt: 1, msg: 'CPF inválido' })}
   </div></div>`).join('') + (S.parts.length < MAX_PART ? `<button type="button" class="btn ghost" data-add="parts">+ Adicionar outro participante</button>` : `<p class="hint">Limite de ${MAX_PART} participantes.</p>`);
 }
+const conjuge = d => d.temPart === 'Sim' ? d.parts.find(p => ['Cônjuge', 'Companheiro(a)'].includes(p.parent)) : null;
+function dpsHtml(k, titulo, ok) {
+  return `<h3>${titulo}</h3><div class="grid">
+    ${field(`seg.${k}.altura`, 'Altura aproximada (m)', { w: 'h keep', mask: 'altura', v: 'altura', ph: '1,70' })}
+    ${field(`seg.${k}.peso`, 'Peso aproximado (kg)', { w: 'h keep', mask: 'peso', v: 'peso', ph: '70' })}
+  </div>` + DPS.map(([q, , texto], i) => `<p class="qt"><b>${i + 2}.</b> ${texto}</p><div class="grid">
+    ${opts(`seg.${k}.${q}`, 'Resposta', ['Sim', 'Não'])}
+    <div class="f${getP(`seg.${k}.${q}`) === 'Sim' ? '' : ' hidden'}" data-exp="seg.${k}.${q}" style="padding:0">${field(`seg.${k}.${q}x`, 'Explique', { area: 1 })}</div>
+  </div>`).join('') + `<div class="note">${DPS_TEXTO}</div>
+  <label class="chk"><input type="checkbox" name="seg.${ok}" ${getP('seg.' + ok) ? 'checked' : ''} required><span>Li e concordo com a declaração acima, e respondi pessoalmente e com a verdade.</span></label>
+  <div class="f"><span class="err">Marque a declaração para continuar</span></div>`;
+}
+function bensHtml() {
+  const b = S.seg.bens ||= []; if (!b.length) b.push({});
+  return b.map((x, i) => `<div class="item"><div class="hd"><b>Beneficiário ${i + 1}</b>${b.length > 1 ? `<button type="button" class="lnk" data-del="bens" data-i="${i}">Remover</button>` : ''}</div><div class="grid">
+    ${field(`seg.bens.${i}.nome`, 'Nome completo', { up: 1 })}
+    ${field(`seg.bens.${i}.nasc`, 'Data de nascimento', { w: 'h keep', mask: 'date', v: 'date', ph: 'dd/mm/aaaa', msg: 'Data inválida' })}
+    ${field(`seg.bens.${i}.parent`, 'Parentesco', { w: 'h keep', sel: PARENTESCO })}
+    ${opts(`seg.bens.${i}.sexo`, 'Sexo', ['Masculino', 'Feminino'])}
+    ${field(`seg.bens.${i}.cpf`, 'CPF', { w: 'h keep', mask: 'cpf', v: 'cpf', opt: 1, ph: '000.000.000-00', msg: 'CPF inválido' })}
+    ${field(`seg.bens.${i}.pct`, 'Percentual (%)', { w: 'h keep', mask: 'pct', v: 'pct', ph: '100' })}
+  </div></div>`).join('') + (b.length < MAX_BEN ? '<button type="button" class="btn ghost" data-add="bens">+ Adicionar outro beneficiário</button>' : '') + '<p class="hint">A soma dos percentuais deve ser exatamente 100%.</p><div class="f" id="somaErr"><span class="err">A soma dos percentuais precisa ser 100%</span></div>';
+}
+function segHtml() {
+  let h = '';
+  if (S.seg.titular === 'Sim') h += dpsHtml('dps', 'Declaração de saúde do titular', 'okDps')
+    + `<h3>Beneficiários do seguro</h3><div class="grid">${opts('seg.benef', 'Deseja designar os beneficiários?', ['Sim', 'Não'])}</div>
+    <p class="hint">Se responder “Não”, a indenização será paga conforme a legislação em vigor.</p>
+    <div id="benList">${S.seg.benef === 'Sim' ? bensHtml() : ''}</div>`;
+  const c = conjuge(S);
+  if (c && S.seg.conj === 'Sim') h += dpsHtml('dpsC', `Declaração de saúde: ${esc(c.nome || c.parent)}`, 'okDpsC') ;
+  return h;
+}
+// Respostas que entram na proposta: só as de quem contratou o seguro.
+function seguroFinal() {
+  const g = S.seg, o = { titular: g.titular, conj: conjuge(S) ? g.conj : '' };
+  const limpa = x => { const r = { ...x }; DPS.forEach(([q]) => { if (r[q] !== 'Sim') delete r[q + 'x']; }); return r; };
+  if (o.titular === 'Sim') { o.dps = limpa(g.dps); o.benef = g.benef; o.bens = g.benef === 'Sim' ? g.bens : []; }
+  if (o.conj === 'Sim') o.dpsC = limpa(g.dpsC);
+  return o;
+}
+// Confere se o seguro está respondido (as respostas de saúde se perdem se a página for recarregada).
+function seguroOk() {
+  const g = S.seg, cheia = (x, ok) => x && ok && x.altura && x.peso && DPS.every(([q]) => x[q]);
+  if (!g.titular || (conjuge(S) && !g.conj)) return false;
+  if (g.titular === 'Sim' && (!cheia(g.dps, g.okDps) || !g.benef)) return false;
+  return !(conjuge(S) && g.conj === 'Sim' && !cheia(g.dpsC, g.okDpsC));
+}
 function petsHtml() {
   if (!S.pets.length) S.pets.push({});
   return S.pets.map((p, i) => `<div class="item"><div class="hd"><b>Pet ${i + 1}</b>${S.pets.length > 1 ? `<button type="button" class="lnk" data-del="pets" data-i="${i}">Remover</button>` : ''}</div><div class="grid">
@@ -280,36 +367,52 @@ function petsHtml() {
 const tel = (n, w) => n ? n + (w ? ` (WhatsApp: ${w})` : '') : '';
 const endereco = e => [e.log, e.num && 'nº ' + e.num, e.comp].filter(Boolean).join(', ');
 function sections(d) {
-  const t = d.t, e = d.e, c = d.ct, p = d.pg;
+  const t = d.t, e = d.e, c = d.ct, p = d.pg, g = d.seg || {}, cj = conjuge(d);
+  const saude = x => [['Altura / peso', x?.altura ? `${x.altura} m / ${x.peso} kg` : ''], ...DPS.map(([q, curto]) => [curto, x?.[q] ? x[q] + (x[q] === 'Sim' && x[q + 'x'] ? ' – ' + x[q + 'x'] : '') : ''])];
+  const seguro = [['Titular', g.titular], ...(g.titular === 'Sim' ? [...saude(g.dps), ['Designar beneficiários', g.benef], ...(g.benef === 'Sim' ? (g.bens || []).flatMap((x, i) => [['#sub', `Beneficiário ${i + 1}`], ['Nome', x.nome], ['Parentesco', x.parent], ['Percentual', x.pct ? x.pct + '%' : '']]) : [])] : []),
+    ...(cj && g.conj ? [['#sub', cj.parent], ['Seguro', g.conj], ...(g.conj === 'Sim' ? saude(g.dpsC) : [])] : [])];
   return [
     { k: 1, title: 'Titular', rows: [['Nome', t.nome], ['Nascimento', t.nasc ? `${t.nasc} (${age(t.nasc)} anos)` : ''], ['CPF', t.cpf], ['Sexo', t.sexo], ['Profissão', t.prof]] },
     { k: 2, title: 'Participantes', rows: d.temPart === 'Sim' ? d.parts.flatMap((x, i) => [[`#sub`, `Participante ${i + 1}`], ['Nome', x.nome], ['Nascimento', x.nasc ? `${x.nasc} (${age(x.nasc)} anos)` : ''], ['Parentesco', x.parent], ['Sexo', x.sexo], ['CPF', x.cpf]]) : [['Participantes', 'Nenhum']] },
-    { k: 3, title: 'Endereço', rows: [['CEP', e.cep], ['Logradouro', endereco(e)], ['Bairro', e.bairro], ['Cidade/UF', [e.cidade, e.uf].filter(Boolean).join(' - ')], ['Referência', e.ref]] },
-    { k: 4, title: 'Contato', rows: [['Telefone 1', tel(c.tel1, c.wa1)], ['Telefone 2', tel(c.tel2, c.tel2 && c.wa2)], ['E-mail', c.email]] },
-    { k: 5, title: 'Pagamento', rows: [['Forma', p.forma], ['Vencimento', p.venc ? 'Dia ' + p.venc : '']] },
-    { k: 6, title: 'Pet Assist', rows: d.temPet === 'Sim' ? d.pets.flatMap((x, i) => [[`#sub`, `Pet ${i + 1}`], ['Nome', x.nome], ['Sexo', x.sexo], ['Tipo', x.tipo], ['Nascimento/idade', x.nasc], ['Raça', x.raca]]) : [['Pet', 'Não incluído']] }
+    { k: 3, title: 'Seguro de vida', rows: seguro },
+    { k: 4, title: 'Endereço', rows: [['CEP', e.cep], ['Logradouro', endereco(e)], ['Bairro', e.bairro], ['Cidade/UF', [e.cidade, e.uf].filter(Boolean).join(' - ')], ['Referência', e.ref]] },
+    { k: 5, title: 'Contato', rows: [['Telefone 1', tel(c.tel1, c.wa1)], ['Telefone 2', tel(c.tel2, c.tel2 && c.wa2)], ['E-mail', c.email]] },
+    { k: 6, title: 'Pagamento', rows: [['Valor da cotação', p.valor], ['Forma', p.forma], ['Vencimento', p.venc ? 'Dia ' + p.venc : '']] },
+    { k: 7, title: 'Pet Assist', rows: d.temPet === 'Sim' ? d.pets.flatMap((x, i) => [[`#sub`, `Pet ${i + 1}`], ['Nome', x.nome], ['Sexo', x.sexo], ['Tipo', x.tipo], ['Nascimento/idade', x.nasc], ['Raça', x.raca]]) : [['Pet', 'Não incluído']] }
   ];
 }
 function summaryHtml() {
   return sections(S).map(s => `<div class="sum"><div class="sh">${s.title}<button type="button" class="lnk" data-go="${s.k}">Editar</button></div><dl>${s.rows.filter(r => r[1]).map(([a, b]) => a === '#sub' ? `<div class="sub">${esc(b)}</div>` : `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`).join('');
 }
 function cell(lb, v, s) { return `<div class="c s${s}"><small>${lb}</small><div>${esc(v || '—')}</div></div>`; }
+function dpsDoc(d, nome, cpf, x) {
+  return `<div class="pg nova"><div class="dh"><img src="logo.png" alt="${EMPRESA}"><div class="tt"><b>Declaração Pessoal de Saúde e Atividade</b><span>Seguro de Vida</span></div></div>
+  <div class="blk"><div class="sec">QUESTIONÁRIO</div><div class="tb">${cell('Proponente', nome, 8)}${cell('CPF', cpf, 4)}${cell('1. Altura aproximada', x.altura ? x.altura + ' m' : '', 6)}${cell('Peso aproximado', x.peso ? x.peso + ' kg' : '', 6)}</div></div>
+  ${DPS.map(([q, , texto], i) => `<div class="qa blk"><p><span>${i + 2}. ${texto}</span><b>${esc(x[q] || '—')}</b></p>${x[q] === 'Sim' ? `<div>Explicação: ${esc(x[q + 'x'])}</div>` : ''}</div>`).join('')}
+  <div class="blk"><p class="decl">${DPS_TEXTO}</p><div class="sig"><div class="c"><small>Local e data</small><div>Rio de Janeiro, RJ – ${esc(d.quando.split(' ')[0])}</div></div><div class="c"><small>Aceite eletrônico do proponente</small><div>${esc(nome)} — confirmado em ${esc(d.quando)}</div></div></div></div></div>`;
+}
+function benDoc(d, g) {
+  return `<div class="pg nova"><div class="dh"><img src="logo.png" alt="${EMPRESA}"><div class="tt"><b>Designação de Beneficiários</b><span>Seguro de Vida</span></div></div>
+  <div class="blk"><div class="sec">TITULAR</div><div class="tb">${cell('Nome', d.t.nome, 8)}${cell('CPF', d.t.cpf, 4)}${cell('Deseja designar os beneficiários de seu seguro de vida?', g.benef, 12)}</div></div>
+  ${g.benef === 'Sim' ? (g.bens || []).map((x, i) => `<div class="blk${i ? ' cont' : ''}">${i ? '' : '<div class="sec">BENEFICIÁRIOS</div>'}<div class="tb">${cell(`${i + 1}. Nome`, x.nome, 7)}${cell('Sexo', x.sexo, 3)}${cell('Percentual', x.pct ? x.pct + '%' : '', 2)}${cell('Nascimento', x.nasc, 3)}${cell('CPF', x.cpf, 4)}${cell('Parentesco', x.parent, 5)}</div></div>`).join('') : '<p class="decl">A indenização será paga conforme a legislação em vigor.</p>'}
+  <div class="blk"><div class="sig"><div class="c"><small>Local e data</small><div>Rio de Janeiro, RJ – ${esc(d.quando.split(' ')[0])}</div></div><div class="c"><small>Aceite eletrônico do titular</small><div>${esc(d.t.nome)} — confirmado em ${esc(d.quando)}</div></div></div></div></div>`;
+}
 function docHtml(d) {
-  const t = d.t, e = d.e, c = d.ct, p = d.pg;
+  const t = d.t, e = d.e, c = d.ct, p = d.pg, g = d.seg || {}, cj = conjuge(d);
   const parts = d.temPart === 'Sim' ? d.parts : [], pets = d.temPet === 'Sim' ? d.pets : [];
   return `<div class="pg">
-  <div class="dh"><img src="logo.png" alt="${EMPRESA}"><div class="tt"><b>Proposta de Adesão</b><span>Cobertura: Assistência funeral</span></div></div>
+  <div class="dh"><img src="logo.png" alt="${EMPRESA}"><div class="tt"><b>Proposta de Adesão</b><span>Cobertura: Assistência funeral${g.titular === 'Sim' || g.conj === 'Sim' ? ' e Seguro de vida' : ''}</span></div></div>
   <div class="meta"><span><b>Formalização:</b> À distância (formulário online)</span><span><b>Data da proposta:</b> ${esc(d.quando.split(' ')[0])}</span>${d.cons.plano ? `<span><b>Plano:</b> ${esc(d.cons.plano)}</span>` : ''}<span><b>Pet Assist:</b> ${pets.length ? 'Sim' : 'Não'}</span><span><b>Consultor(a):</b> ${esc(d.cons.nome || '—')}</span></div>
-  <div class="blk"><div class="sec">TITULAR</div><div class="tb">${cell('Nome', t.nome, 9)}${cell('Sexo', t.sexo, 3)}${cell('Nascimento', t.nasc, 3)}${cell('Idade', age(t.nasc), 2)}${cell('CPF', t.cpf, 4)}${cell('Profissão', t.prof, 3)}</div></div>
+  <div class="blk"><div class="sec">TITULAR</div><div class="tb">${cell('Nome', t.nome, 9)}${cell('Sexo', t.sexo, 3)}${cell('Nascimento', t.nasc, 3)}${cell('Idade', age(t.nasc), 2)}${cell('CPF', t.cpf, 4)}${cell('Profissão', t.prof, 3)}${cell(`Seguro de vida ${VALOR_SEGURO} (morte natural + morte acidental + invalidez por acidente)`, g.titular, 12)}${cj && g.conj ? cell(`Seguro de vida – ${esc(cj.parent)}: ${esc(cj.nome)}`, g.conj, 12) : ''}</div></div>
   ${parts.map((x, i) => `<div class="blk${i ? ' cont' : ''}">${i ? '' : '<div class="sec">DEMAIS PARTICIPANTES DA PROPOSTA</div>'}<div class="tb">${cell(`${i + 1}. Nome`, x.nome, 4)}${cell('Nascimento', x.nasc, 2)}${cell('Idade', age(x.nasc), 1)}${cell('Sexo', x.sexo, 2)}${cell('CPF', x.cpf, 3)}${cell('Parentesco', x.parent, 12)}</div></div>`).join('')}
   <div class="blk"><div class="sec">ENDEREÇO</div><div class="tb">${cell('CEP', e.cep, 3)}${cell('Logradouro', endereco(e), 9)}${cell('Bairro', e.bairro, 5)}${cell('Cidade', e.cidade, 5)}${cell('UF', e.uf, 2)}${cell('Ponto de referência', e.ref, 12)}</div></div>
   <div class="blk"><div class="sec">CONTATO</div><div class="tb">${cell('C1', c.tel1, 4)}${cell('WhatsApp', c.wa1, 2)}${cell('C2', c.tel2, 4)}${cell('WhatsApp', c.tel2 ? c.wa2 : '', 2)}${cell('E-mail', c.email, 12)}</div></div>
-  <div class="blk"><div class="sec">PAGAMENTO</div><div class="tb">${cell('Forma de pagamento', p.forma, 6)}${cell('Vencimento (fixo)', p.venc ? 'Dia ' + p.venc : '', 6)}</div></div>
+  <div class="blk"><div class="sec">PAGAMENTO</div><div class="tb">${cell('Valor mensal da cotação (informado pelo cliente)', p.valor, 4)}${cell('Forma de pagamento', p.forma, 4)}${cell('Vencimento (fixo)', p.venc ? 'Dia ' + p.venc : '', 4)}</div></div>
   ${pets.length ? `<div class="blk"><div class="sec">PET ASSIST</div><div class="tb">${pets.map((x, i) => `${cell(`${i + 1}. Nome do pet`, x.nome, 4)}${cell('Sexo', x.sexo, 2)}${cell('Tipo', x.tipo, 2)}${cell('Nascimento/idade', x.nasc, 2)}${cell('Raça', x.raca, 2)}`).join('')}</div></div>` : ''}
   <div class="blk"><p class="decl">Eu, titular/responsável, declaro ter lido e revisado todos os dados preenchidos neste formulário, inclusive os dados pessoais dos participantes nele presentes, e certifico que estão todos corretos, me responsabilizando por qualquer problema futuro.</p>
   <div class="sig"><div class="c"><small>Aceite eletrônico do titular/responsável</small><div>${esc(t.nome)} — confirmado em ${esc(d.quando)}</div></div><div class="c"><small>Consultor de vendas</small><div>${esc(d.cons.nome || '')}</div></div></div>
   <div class="dfoot">Será um prazer ter você como cliente! ♥</div></div>
-</div>`;
+</div>` + (g.titular === 'Sim' ? dpsDoc(d, t.nome, t.cpf, g.dps || {}) + benDoc(d, g) : '') + (cj && g.conj === 'Sim' ? dpsDoc(d, cj.nome, cj.cpf, g.dpsC || {}) : '');
 }
 const fileName = d => 'Proposta - ' + (d.t.nome || 'cliente').replace(/[^\p{L}\p{N} ]/gu, '').trim() + '.pdf';
 // O PDF é sempre montado numa cópia com largura de folha A4, para sair igual no celular e no computador.
@@ -340,7 +443,8 @@ function validate() {
   let first = null;
   document.querySelectorAll('#frm .f').forEach(f => f.classList.remove('bad'));
   const seen = new Set();
-  document.querySelectorAll('#frm input, #frm select').forEach(el => {
+  document.querySelectorAll('#frm input, #frm select, #frm textarea').forEach(el => {
+    if (el.closest('.hidden')) return;
     if (el.type === 'radio') {
       if (seen.has(el.name)) return; seen.add(el.name);
       const grp = document.getElementsByName(el.name), req = [...grp].some(r => r.required);
@@ -348,11 +452,14 @@ function validate() {
       return;
     }
     const v = el.value.trim(); let bad = false;
+    const alvo = () => el.id === 'aceite' ? $('#aceiteErr') : el.type === 'checkbox' ? el.closest('label').nextElementSibling : el.closest('.f');
     if (el.type === 'checkbox') bad = el.required && !el.checked;
     else if (!v) { bad = el.required; const er = el.closest('.f')?.querySelector('.err'); if (bad && er) er.textContent = el.tagName === 'SELECT' ? 'Escolha uma opção' : 'Preencha este campo'; }
     else if (el.dataset.v) { const m = validators[el.dataset.v](v); if (m) { bad = true; const er = el.closest('.f').querySelector('.err'); if (er) er.textContent = m; } }
-    if (bad) { (el.id === 'aceite' ? $('#aceiteErr') : el.closest('.f')).classList.add('bad'); first ??= el; }
+    if (bad) { alvo().classList.add('bad'); first ??= el; }
   });
+  const somaErr = $('#somaErr');
+  if (somaErr && S.seg.bens.reduce((n, b) => n + (+b.pct || 0), 0) !== 100) { somaErr.classList.add('bad'); first ??= somaErr.closest('#benList').querySelector('[name$=".pct"]'); }
   if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   return !first;
 }
@@ -374,7 +481,7 @@ function bindForm() {
   app.addEventListener('input', e => {
     const el = e.target; if (!el.name || el.type === 'radio') return;
     if (el.dataset.mask) { const nv = masks[el.dataset.mask](el.value); if (nv !== el.value) el.value = nv; }
-    if (el.type === 'checkbox') S.aceite = el.checked; else setP(el.name, el.value);
+    if (el.type === 'checkbox') setP(el.name, el.checked); else setP(el.name, el.value);
     el.closest('.f')?.classList.remove('bad');
     if (el.name === 'e.cep' && dig(el.value).length === 8) buscaCep(el.value);
     save();
@@ -384,14 +491,18 @@ function bindForm() {
     if (el.type === 'radio') {
       setP(el.name, el.value); el.closest('.f')?.classList.remove('bad');
       if (el.name === 'temPart') { $('#partList').innerHTML = el.value === 'Sim' ? partsHtml() : ''; }
+      if (el.name === 'seg.titular' || el.name === 'seg.conj') $('#segBox').innerHTML = segHtml();
+      if (el.name === 'seg.benef') $('#benList').innerHTML = el.value === 'Sim' ? bensHtml() : '';
+      document.querySelector(`[data-exp="${el.name}"]`)?.classList.toggle('hidden', el.value !== 'Sim');
       if (el.name === 'temPet') { $('#petList').innerHTML = el.value === 'Sim' ? petsHtml() : ''; }
     } else if (el.tagName === 'SELECT') { setP(el.name, el.value); el.closest('.f')?.classList.remove('bad'); }
-    else if (el.type === 'checkbox') { S.aceite = el.checked; $('#aceiteErr')?.classList.remove('bad'); save(); }
+    else if (el.type === 'checkbox') { setP(el.name, el.checked); (el.id === 'aceite' ? $('#aceiteErr') : el.closest('label').nextElementSibling)?.classList.remove('bad'); }
   });
   app.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.add) { S[b.dataset.add].push({}); save(); const box = b.dataset.add === 'parts' ? '#partList' : '#petList'; $(box).innerHTML = b.dataset.add === 'parts' ? partsHtml() : petsHtml(); const items = $(box).querySelectorAll('.item'); items[items.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' }); items[items.length - 1].querySelector('input')?.focus({ preventScroll: true }); }
-    if (b.dataset.del) { S[b.dataset.del].splice(+b.dataset.i, 1); save(); if (b.dataset.del === 'parts') $('#partList').innerHTML = partsHtml(); else $('#petList').innerHTML = petsHtml(); }
+    const listas = { parts: ['#partList', () => S.parts, partsHtml], pets: ['#petList', () => S.pets, petsHtml], bens: ['#benList', () => S.seg.bens, bensHtml] };
+    if (b.dataset.add) { const [box, arr, html] = listas[b.dataset.add]; arr().push({}); save(); $(box).innerHTML = html(); const it = [...$(box).querySelectorAll('.item')].at(-1); it.scrollIntoView({ behavior: 'smooth', block: 'start' }); it.querySelector('input')?.focus({ preventScroll: true }); }
+    if (b.dataset.del) { const [box, arr, html] = listas[b.dataset.del]; arr().splice(+b.dataset.i, 1); save(); $(box).innerHTML = html(); }
     if (b.dataset.go) { S.step = +b.dataset.go; S.back = 1; save(); renderStep(); }
     if (b.id === 'back') { S.step = S.back ? STEPS.length - 1 : S.step - 1; S.back = 0; save(); renderStep(); }
   });
@@ -404,7 +515,9 @@ function bindForm() {
 }
 
 async function finish() {
-  const d = JSON.parse(JSON.stringify({ t: S.t, temPart: S.temPart, parts: S.parts, e: S.e, ct: S.ct, pg: S.pg, temPet: S.temPet, pets: S.pets }));
+  if (!S.pg.valor) { S.step = STEPS.findIndex(x => x.id === 'pagamento'); S.back = 1; save(); renderStep(); validate(); return; }
+  if (!seguroOk()) { S.step = STEPS.findIndex(x => x.id === 'seguro'); S.back = 1; save(); renderStep(); validate(); return; }
+  const d = JSON.parse(JSON.stringify({ t: S.t, temPart: S.temPart, parts: S.parts, seg: seguroFinal(), e: S.e, ct: S.ct, pg: S.pg, temPet: S.temPet, pets: S.pets }));
   d.cons = CONS; d.quando = now();
   const base = location.href.split(/[?#]/)[0];
   $('#app').innerHTML = shell('<main class="ok"><h1>Preparando sua proposta…</h1><p class="lead">Só um instante.</p></main>');

@@ -6,7 +6,7 @@ Formulário de contratação à distância. O cliente preenche os dados passo a 
 
 **Consultor:** abra o site sem nada depois do endereço, informe seu nome e seu WhatsApp e toque em *Gerar link*. Copie a mensagem pronta e envie ao cliente. O link é pessoal e pode ser usado sempre.
 
-**Cliente:** abre o link, preenche Titular, Participantes, Endereço, Contato, Pagamento e Pet, revisa e toca em *Enviar pelo WhatsApp*. A mensagem vai preenchida direto para o consultor.
+**Cliente:** abre o link, preenche Titular, Participantes, Seguro de vida (com declaração de saúde e beneficiários), Endereço, Contato, Pagamento (com o valor da cotação) e Pet, revisa e toca em *Enviar pelo WhatsApp*. A mensagem vai preenchida direto para o consultor.
 
 **Atendimento:** a mensagem recebida traz um link da proposta completa, no layout da Proposta de Adesão, com os botões *Baixar PDF* e *Imprimir*.
 

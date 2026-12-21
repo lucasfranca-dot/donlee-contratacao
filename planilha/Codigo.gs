@@ -10,7 +10,7 @@
 const ABA = 'Propostas';
 const CAB = ['Código', 'Recebida em', 'Status', 'Consultor', 'WhatsApp do consultor', 'Plano',
   'Titular', 'CPF', 'Nascimento', 'Telefone 1', 'Telefone 2', 'E-mail', 'Cidade/UF',
-  'Participantes', 'Pets', 'Pagamento', 'Vencimento', 'Proposta', 'Dados (não editar)'];
+  'Seguro de vida', 'Participantes', 'Pets', 'Valor da cotação', 'Pagamento', 'Vencimento', 'Proposta', 'Dados (não editar)'];
 
 function aba_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -64,9 +64,10 @@ function doPost(e) {
         txt_(id), new Date(), 'Nova', txt_(c.nome), txt_(c.wa), txt_(c.plano),
         txt_(t.nome), txt_(t.cpf), txt_(t.nasc), txt_(ct.tel1), txt_(ct.tel2), txt_(ct.email),
         txt_([en.cidade, en.uf].filter(String).join(' - ')),
+        txt_((d.seg || {}).titular),
         d.temPart === 'Sim' ? (d.parts || []).length : 0,
         d.temPet === 'Sim' ? (d.pets || []).length : 0,
-        txt_(pg.forma), txt_(pg.venc), link, "'" + JSON.stringify(d)
+        txt_(pg.valor), txt_(pg.forma), txt_(pg.venc), link, "'" + JSON.stringify(d)
       ]);
       return json_({ ok: true, id: id });
     } finally {
