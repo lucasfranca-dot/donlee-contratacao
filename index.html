@@ -93,6 +93,11 @@ textarea:focus{outline:none;border-color:var(--r);box-shadow:0 0 0 3px var(--rl)
 .bad textarea{border-color:var(--r);background:#fff7f7}
 h3{color:var(--r);font-size:18px;margin:22px 0 8px}
 .qt{font-size:15px;margin:16px 0 6px}
+#reg{position:fixed;inset:0;z-index:20;background:#e9e9ec;display:flex;flex-direction:column}
+#reg header{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-bottom:4px solid var(--r);padding:8px 14px;font-weight:800;color:var(--r)}
+#reg .rol{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}
+#reg img{display:block;width:100%;max-width:760px;height:auto;margin:0 auto 8px;background:#fff}
+#reg .fim{max-width:760px;margin:0 auto;padding:4px 0 12px}
 .sec{background:var(--r);color:#fff;text-align:center;font-weight:800;letter-spacing:.5px;font-size:13px;padding:4px;border-radius:4px 4px 0 0}
 .tb{display:grid;grid-template-columns:repeat(12,1fr);border:1px solid #cfd3d9;border-top:0}
 .c{border-top:1px solid #cfd3d9;border-left:1px solid #cfd3d9;padding:4px 7px 5px;min-height:34px}
@@ -123,6 +128,7 @@ const MAX_PART = 10, MAX_PET = 5;
 const PARENTESCO = ['Cônjuge','Companheiro(a)','Filho(a)','Enteado(a)','Pai','Mãe','Sogro(a)','Irmão(ã)','Neto(a)','Avô/Avó','Tio(a)','Sobrinho(a)','Genro/Nora','Outro'];
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const PLANOS = ['Individual','Duo','Família','Família Plus'];
+const REGULAMENTO = 'Regulamento do contrato 2026', REG_PAGINAS = 8;
 const MAX_BEN = 5, VALOR_SEGURO = 'R$ 10.000,00';
 // Perguntas da Declaração Pessoal de Saúde e Atividade (mesmo texto da folha física). O 2º item é o rótulo curto do resumo.
 const DPS = [
@@ -252,6 +258,7 @@ const STEPS = [
       ${opts('seg.titular', 'Titular contrata o seguro de vida?', ['Sim', 'Não'])}
       ${conjuge(S) ? opts('seg.conj', `${esc(conjuge(S).parent)} (${esc(conjuge(S).nome || 'sem nome')}) contrata o seguro de vida?`, ['Sim', 'Não']) : ''}
     </div>
+    ${[S.t.nasc, S.seg && conjuge(S)?.nasc].some(n => n && (age(n) < 18 || age(n) > 65)) ? '<div class="note">⚠️ Pelo regulamento, o seguro de vida é aceito para pessoas de <b>18 a 65 anos</b>. Fora dessa faixa, depende de liberação da Donlee.</div>' : ''}
     <div id="segBox">${segHtml()}</div>` },
   { id: 'endereco', name: 'Endereço', html: () => `
     <h2>${svg('home')}Endereço</h2><p class="lead">Digite o CEP que preenchemos o resto para você.</p>
@@ -290,10 +297,26 @@ const STEPS = [
   { id: 'revisao', name: 'Revisão', html: () => `
     <h2>${svg('check')}Confira seus dados</h2><p class="lead">Se algo estiver errado, toque em “Editar”.</p>
     ${summaryHtml()}
+    <h3>${REGULAMENTO}</h3><p class="hint">Leia até o final antes de concordar: ele traz carência, coberturas, exclusões e regras de pagamento.</p>
+    <button type="button" class="btn ghost" id="verReg">📄 Ler o regulamento</button>
+    <label class="chk"><input type="checkbox" name="aceiteReg" ${S.aceiteReg ? 'checked' : ''} required><span><b>Li e concordo</b> com o ${REGULAMENTO} (Assistência Funeral / Seguro de Vida).</span></label>
+    <div class="f"><span class="err">Marque que leu e concorda para continuar</span></div>
     <label class="chk"><input type="checkbox" id="aceite" name="aceite" ${S.aceite ? 'checked' : ''} required><span>Declaro que li e revisei todos os dados preenchidos neste formulário, inclusive os dados pessoais dos participantes, e certifico que estão corretos.</span></label>
     <div class="f" id="aceiteErr"><span class="err">Marque a declaração para continuar</span></div>` }
 ];
 
+// O regulamento abre por cima do formulário, para o cliente não sair da página nem perder o que preencheu.
+function abreRegulamento() {
+  const r = document.createElement('div'); r.id = 'reg'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-label', REGULAMENTO);
+  r.innerHTML = `<header><span>${REGULAMENTO}</span><button type="button" class="lnk">Fechar ✕</button></header><div class="rol" tabindex="0">${Array.from({ length: REG_PAGINAS }, (_, i) => `<img src="regulamento/pagina-${i + 1}.jpg" alt="Regulamento, página ${i + 1} de ${REG_PAGINAS}" width="1090" height="1600">`).join('')}
+    <div class="fim"><button type="button" class="btn">Terminei de ler</button><p class="hint" style="text-align:center"><a href="regulamento/regulamento-2026.pdf" target="_blank" rel="noopener">Baixar o regulamento em PDF</a></p></div></div>`;
+  const rol = r.querySelector('.rol'), fecha = () => { r.remove(); document.body.style.overflow = ''; };
+  const leu = () => { if (rol.scrollTop + rol.clientHeight >= rol.scrollHeight - 150 && !S.leuReg) { S.leuReg = true; save(); } };
+  rol.addEventListener('scroll', leu);
+  r.querySelector('header button').onclick = fecha;
+  r.querySelector('.fim .btn').onclick = () => { S.leuReg = true; save(); fecha(); };
+  document.body.appendChild(r); document.body.style.overflow = 'hidden'; rol.focus();
+}
 function partsHtml() {
   if (!S.parts.length) S.parts.push({});
   return S.parts.map((p, i) => `<div class="item"><div class="hd"><b>Participante ${i + 1}</b>${S.parts.length > 1 ? `<button type="button" class="lnk" data-del="parts" data-i="${i}">Remover</button>` : ''}</div><div class="grid">
@@ -410,7 +433,7 @@ function docHtml(d) {
   <div class="blk"><div class="sec">CONTATO</div><div class="tb">${cell('C1', c.tel1, 4)}${cell('WhatsApp', c.wa1, 2)}${cell('C2', c.tel2, 4)}${cell('WhatsApp', c.tel2 ? c.wa2 : '', 2)}${cell('E-mail', c.email, 12)}</div></div>
   <div class="blk"><div class="sec">PAGAMENTO</div><div class="tb">${cell('Valor mensal da cotação (informado pelo cliente)', p.valor, 4)}${cell('Forma de pagamento', p.forma, 4)}${cell('Vencimento (fixo)', p.venc ? 'Dia ' + p.venc : '', 4)}</div></div>
   ${pets.length ? `<div class="blk"><div class="sec">PET ASSIST</div><div class="tb">${pets.map((x, i) => `${cell(`${i + 1}. Nome do pet`, x.nome, 4)}${cell('Sexo', x.sexo, 2)}${cell('Tipo', x.tipo, 2)}${cell('Nascimento/idade', x.nasc, 2)}${cell('Raça', x.raca, 2)}`).join('')}</div></div>` : ''}
-  <div class="blk"><p class="decl">Eu, titular/responsável, declaro ter lido e revisado todos os dados preenchidos neste formulário, inclusive os dados pessoais dos participantes nele presentes, e certifico que estão todos corretos, me responsabilizando por qualquer problema futuro.</p>
+  <div class="blk">${d.reg ? `<p class="decl"><b>✔ Li e estou de acordo com o ${d.reg}</b> (Assistência Funeral / Seguro de Vida). Confirmado pelo titular/responsável em ${d.quando}.</p>` : ''}<p class="decl">Eu, titular/responsável, declaro ter lido e revisado todos os dados preenchidos neste formulário, inclusive os dados pessoais dos participantes nele presentes, e certifico que estão todos corretos, me responsabilizando por qualquer problema futuro.</p>
   <div class="sig"><div class="c"><small>Aceite eletrônico do titular/responsável</small><div>${esc(t.nome)} — confirmado em ${esc(d.quando)}</div></div><div class="c"><small>Consultor de vendas</small><div>${esc(d.cons.nome || '')}</div></div></div>
   <div class="dfoot">Será um prazer ter você como cliente! ♥</div></div>
 </div>` + (g.titular === 'Sim' ? dpsDoc(d, t.nome, t.cpf, g.dps || {}) + benDoc(d, g) : '') + (cj && g.conj === 'Sim' ? dpsDoc(d, cj.nome, cj.cpf, g.dpsC || {}, true) : '');
@@ -459,6 +482,8 @@ function validate() {
     else if (el.dataset.v) { const m = validators[el.dataset.v](v); if (m) { bad = true; const er = el.closest('.f').querySelector('.err'); if (er) er.textContent = m; } }
     if (bad) { alvo().classList.add('bad'); first ??= el; }
   });
+  const reg = document.querySelector('#frm [name="aceiteReg"]');
+  if (reg && reg.checked && !S.leuReg) { const er = reg.closest('label').nextElementSibling; er.querySelector('.err').textContent = 'Toque em “Ler o regulamento” e vá até o final'; er.classList.add('bad'); first ??= reg; }
   const somaErr = $('#somaErr');
   if (somaErr && S.seg.bens.reduce((n, b) => n + (+b.pct || 0), 0) !== 100) { somaErr.classList.add('bad'); first ??= somaErr.closest('#benList').querySelector('[name$=".pct"]'); }
   if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -501,6 +526,7 @@ function bindForm() {
   });
   app.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'verReg') return abreRegulamento();
     const listas = { parts: ['#partList', () => S.parts, partsHtml], pets: ['#petList', () => S.pets, petsHtml], bens: ['#benList', () => S.seg.bens, bensHtml] };
     if (b.dataset.add) { const [box, arr, html] = listas[b.dataset.add]; arr().push({}); save(); $(box).innerHTML = html(); const it = [...$(box).querySelectorAll('.item')].at(-1); it.scrollIntoView({ behavior: 'smooth', block: 'start' }); it.querySelector('input')?.focus({ preventScroll: true }); }
     if (b.dataset.del) { const [box, arr, html] = listas[b.dataset.del]; arr().splice(+b.dataset.i, 1); save(); $(box).innerHTML = html(); }
@@ -519,7 +545,7 @@ async function finish() {
   if (!S.pg.valor) { S.step = STEPS.findIndex(x => x.id === 'pagamento'); S.back = 1; save(); renderStep(); validate(); return; }
   if (!seguroOk()) { S.step = STEPS.findIndex(x => x.id === 'seguro'); S.back = 1; save(); renderStep(); validate(); return; }
   const d = JSON.parse(JSON.stringify({ t: S.t, temPart: S.temPart, parts: S.parts, seg: seguroFinal(), e: S.e, ct: S.ct, pg: S.pg, temPet: S.temPet, pets: S.pets }));
-  d.cons = CONS; d.quando = now();
+  d.cons = CONS; d.quando = now(); d.reg = REGULAMENTO;
   const base = location.href.split(/[?#]/)[0];
   $('#app').innerHTML = shell('<main class="ok"><h1>Preparando sua proposta…</h1><p class="lead">Só um instante.</p></main>');
   let link = '';
