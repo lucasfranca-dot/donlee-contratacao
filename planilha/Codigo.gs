@@ -10,7 +10,7 @@
 const ABA = 'Propostas';
 const CAB = ['Código', 'Recebida em', 'Status', 'Consultor', 'WhatsApp do consultor', 'Plano',
   'Titular', 'CPF', 'Nascimento', 'Telefone 1', 'Telefone 2', 'E-mail', 'Cidade/UF',
-  'Seguro de vida', 'Participantes', 'Pets', 'Valor da cotação', 'Pagamento', 'Vencimento', 'Proposta', 'Dados (não editar)'];
+  'Seguro de vida', 'Participantes', 'Pets', 'Valor da cotação', '1ª mensalidade', 'Pagamento da 1ª', 'Vencimento do carnê', 'Proposta', 'Dados (não editar)'];
 
 function aba_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -67,7 +67,7 @@ function doPost(e) {
         txt_((d.seg || {}).titular),
         d.temPart === 'Sim' ? (d.parts || []).length : 0,
         d.temPet === 'Sim' ? (d.pets || []).length : 0,
-        txt_(pg.valor), txt_(pg.forma), txt_(pg.venc), link, "'" + JSON.stringify(d)
+        txt_(pg.valor), txt_(pg.data1), txt_(pg.meio), txt_(pg.venc), link, "'" + JSON.stringify(d)
       ]);
       return json_({ ok: true, id: id });
     } finally {

@@ -182,8 +182,12 @@ const validators = {
   peso: v => +v >= 2 && +v <= 350 ? '' : 'Informe o peso em kg',
   pct: v => +v >= 1 && +v <= 100 ? '' : 'De 1 a 100',
   valor: v => +dig(v) > 0 ? '' : 'Informe o valor da cotação',
-  petnasc: v => v.trim().length ? '' : 'Informe a data ou a idade'
+  petnasc: v => v.trim().length ? '' : 'Informe a data ou a idade',
+  primeira: v => { const d = parseDate(v), h = new Date(); h.setHours(0, 0, 0, 0); return !d ? 'Data inválida (dd/mm/aaaa)' : d < h ? 'A data não pode ser anterior a hoje' : ''; }
 };
+/* Vencimento do carnê: no máximo 10 dias de diferença do dia da 1ª mensalidade (mês de 30 dias, ex.: dia 30 aceita de 20 a 10). */
+const diasVenc = data => { const d = parseDate(data); if (!d) return []; const base = Math.min(d.getDate(), 30); return Array.from({ length: 21 }, (_, i) => String((base - 1 + i - 10 + 30) % 30 + 1).padStart(2, '0')); };
+const pagOk = p => !!(p.valor && p.meio && !validators.primeira(p.data1) && diasVenc(p.data1).includes(p.venc));
 const normWa = v => { v = dig(v); if (v.length === 10 || v.length === 11) v = '55' + v; return v; };
 const fmtWa = v => { v = dig(v); if (v.startsWith('55') && v.length >= 12) v = v.slice(2); return masks.phone(v); };
 
@@ -208,6 +212,7 @@ const KEY = 'donlee-contratacao-' + CONS.wa;
 const blank = () => ({ t: {}, temPart: '', parts: [], seg: {}, e: {}, ct: {}, pg: {}, temPet: '', pets: [], aceite: false, step: 0 });
 let S = blank();
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.t) S = Object.assign(blank(), s); } catch (e) {}
+delete S.pg.forma; // opção antiga, que pode ter ficado salva no aparelho
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S, (k, v) => ['dps', 'dpsC', 'okDps', 'okDpsC'].includes(k) ? undefined : v)); } catch (e) {} };
 const getP = path => path.split('.').reduce((o, k) => o == null ? o : o[k], S);
 const setP = (path, val) => { const ks = path.split('.'); let o = S; ks.slice(0, -1).forEach(k => { if (o[k] == null) o[k] = {}; o = o[k]; }); o[ks.at(-1)] = val; save(); };
@@ -283,12 +288,13 @@ const STEPS = [
       ${field('ct.email', 'E-mail', { type: 'email', v: 'email', opt: 1, ac: 'email', msg: 'E-mail inválido' })}
     </div>` },
   { id: 'pagamento', name: 'Pagamento', html: () => `
-    <h2>${svg('money')}Pagamento</h2><p class="lead">Escolha como prefere pagar as mensalidades.</p>
+    <h2>${svg('money')}Pagamento</h2><p class="lead">A 1ª mensalidade pode ser paga por Pix, boleto ou PEC. As demais são pagas somente no carnê.</p>
     <div class="grid">
       ${field('pg.valor', 'Valor mensal da cotação', { mask: 'valor', v: 'valor', ph: 'R$ 0,00', msg: 'Informe o valor da cotação' })}
       <p class="hint" style="grid-column:span 6;margin:-6px 0 0">Digite o valor que o seu consultor informou na cotação.</p>
-      ${opts('pg.forma', 'Forma de pagamento', ['Carnê', 'Cartão de crédito'])}
-      ${field('pg.venc', 'Dia de vencimento', { sel: Array.from({ length: 30 }, (_, i) => String(i + 1).padStart(2, '0')), msg: 'Escolha o dia (01 a 30)' })}
+      ${field('pg.data1', 'Data da 1ª mensalidade', { mask: 'date', v: 'primeira', ph: 'dd/mm/aaaa', msg: 'Data inválida (dd/mm/aaaa)' })}
+      ${opts('pg.meio', 'Como vai pagar a 1ª mensalidade?', ['Pix', 'Boleto', 'PEC'])}
+      <div class="grid" id="vencBox" style="grid-column:span 6">${vencHtml()}</div>
     </div>` },
   { id: 'pet', name: 'Pet', html: () => `
     <h2>${svg('paw')}Pet Assist</h2><p class="lead">Quer incluir seu cachorro ou gato no plano?</p>
@@ -316,6 +322,11 @@ function abreRegulamento() {
   r.querySelector('header button').onclick = fecha;
   r.querySelector('.fim .btn').onclick = () => { S.leuReg = true; save(); fecha(); };
   document.body.appendChild(r); document.body.style.overflow = 'hidden'; rol.focus();
+}
+function vencHtml() {
+  const dias = diasVenc(S.pg.data1);
+  return field('pg.venc', 'Dia de vencimento do carnê', { sel: dias, msg: 'Escolha o dia' })
+    + `<p class="hint" style="grid-column:span 6;margin:-6px 0 0">${dias.length ? 'Aparecem só os dias com até 10 dias de diferença da 1ª mensalidade.' : 'Informe a data da 1ª mensalidade para ver os dias disponíveis.'}</p>`;
 }
 function partsHtml() {
   if (!S.parts.length) S.parts.push({});
@@ -401,7 +412,7 @@ function sections(d) {
     { k: 3, title: 'Seguro de vida', rows: seguro },
     { k: 4, title: 'Endereço', rows: [['CEP', e.cep], ['Logradouro', endereco(e)], ['Bairro', e.bairro], ['Cidade/UF', [e.cidade, e.uf].filter(Boolean).join(' - ')], ['Referência', e.ref]] },
     { k: 5, title: 'Contato', rows: [['Telefone 1', tel(c.tel1, c.wa1)], ['Telefone 2', tel(c.tel2, c.tel2 && c.wa2)], ['E-mail', c.email]] },
-    { k: 6, title: 'Pagamento', rows: [['Valor da cotação', p.valor], ['Forma', p.forma], ['Vencimento', p.venc ? 'Dia ' + p.venc : '']] },
+    { k: 6, title: 'Pagamento', rows: [['Valor da cotação', p.valor], ['1ª mensalidade', p.data1], ['Pagamento da 1ª', p.meio], ['Demais mensalidades', p.forma || 'Carnê'], ['Vencimento', p.venc ? 'Dia ' + p.venc : '']] },
     { k: 7, title: 'Pet Assist', rows: d.temPet === 'Sim' ? d.pets.flatMap((x, i) => [[`#sub`, `Pet ${i + 1}`], ['Nome', x.nome], ['Sexo', x.sexo], ['Tipo', x.tipo], ['Nascimento/idade', x.nasc], ['Raça', x.raca]]) : [['Pet', 'Não incluído']] }
   ];
 }
@@ -431,7 +442,7 @@ function docHtml(d) {
   ${parts.map((x, i) => `<div class="blk${i ? ' cont' : ''}">${i ? '' : '<div class="sec">DEMAIS PARTICIPANTES DA PROPOSTA</div>'}<div class="tb">${cell(`${i + 1}. Nome`, x.nome, 4)}${cell('Nascimento', x.nasc, 2)}${cell('Idade', age(x.nasc), 1)}${cell('Sexo', x.sexo, 2)}${cell('CPF', x.cpf, 3)}${cell('Parentesco', x.parent, 12)}</div></div>`).join('')}
   <div class="blk"><div class="sec">ENDEREÇO</div><div class="tb">${cell('CEP', e.cep, 3)}${cell('Logradouro', endereco(e), 9)}${cell('Bairro', e.bairro, 5)}${cell('Cidade', e.cidade, 5)}${cell('UF', e.uf, 2)}${cell('Ponto de referência', e.ref, 12)}</div></div>
   <div class="blk"><div class="sec">CONTATO</div><div class="tb">${cell('C1', c.tel1, 4)}${cell('WhatsApp', c.wa1, 2)}${cell('C2', c.tel2, 4)}${cell('WhatsApp', c.tel2 ? c.wa2 : '', 2)}${cell('E-mail', c.email, 12)}</div></div>
-  <div class="blk"><div class="sec">PAGAMENTO</div><div class="tb">${cell('Valor mensal da cotação (informado pelo cliente)', p.valor, 4)}${cell('Forma de pagamento', p.forma, 4)}${cell('Vencimento (fixo)', p.venc ? 'Dia ' + p.venc : '', 4)}</div></div>
+  <div class="blk"><div class="sec">PAGAMENTO</div><div class="tb">${cell('Valor mensal da cotação (informado pelo cliente)', p.valor, 4)}${p.forma ? cell('Forma de pagamento', p.forma, 4) + cell('Vencimento (fixo)', p.venc ? 'Dia ' + p.venc : '', 4) : cell('Data da 1ª mensalidade', p.data1, 4) + cell('Pagamento da 1ª mensalidade', p.meio, 4) + cell('Demais mensalidades', 'Carnê', 6) + cell('Vencimento do carnê (fixo)', p.venc ? 'Dia ' + p.venc : '', 6)}</div></div>
   ${pets.length ? `<div class="blk"><div class="sec">PET ASSIST</div><div class="tb">${pets.map((x, i) => `${cell(`${i + 1}. Nome do pet`, x.nome, 4)}${cell('Sexo', x.sexo, 2)}${cell('Tipo', x.tipo, 2)}${cell('Nascimento/idade', x.nasc, 2)}${cell('Raça', x.raca, 2)}`).join('')}</div></div>` : ''}
   <div class="blk">${d.reg ? `<p class="decl"><b>✔ Li e estou de acordo com o ${d.reg}</b> (Assistência Funeral / Seguro de Vida). Confirmado pelo titular/responsável em ${d.quando}.</p>` : ''}<p class="decl">Eu, titular/responsável, declaro ter lido e revisado todos os dados preenchidos neste formulário, inclusive os dados pessoais dos participantes nele presentes, e certifico que estão todos corretos, me responsabilizando por qualquer problema futuro.</p>
   <div class="sig"><div class="c"><small>Aceite eletrônico do titular/responsável</small><div>${esc(t.nome)} — confirmado em ${esc(d.quando)}</div></div><div class="c"><small>Consultor de vendas</small><div>${esc(d.cons.nome || '')}</div></div></div>
@@ -510,6 +521,7 @@ function bindForm() {
     if (el.type === 'checkbox') setP(el.name, el.checked); else setP(el.name, el.value);
     el.closest('.f')?.classList.remove('bad');
     if (el.name === 'e.cep' && dig(el.value).length === 8) buscaCep(el.value);
+    if (el.name === 'pg.data1') { if (!diasVenc(el.value).includes(S.pg.venc)) S.pg.venc = ''; $('#vencBox').innerHTML = vencHtml(); }
     save();
   });
   app.addEventListener('change', e => {
@@ -542,7 +554,7 @@ function bindForm() {
 }
 
 async function finish() {
-  if (!S.pg.valor) { S.step = STEPS.findIndex(x => x.id === 'pagamento'); S.back = 1; save(); renderStep(); validate(); return; }
+  if (!pagOk(S.pg)) { S.step = STEPS.findIndex(x => x.id === 'pagamento'); S.back = 1; save(); renderStep(); validate(); return; }
   if (!seguroOk()) { S.step = STEPS.findIndex(x => x.id === 'seguro'); S.back = 1; save(); renderStep(); validate(); return; }
   const d = JSON.parse(JSON.stringify({ t: S.t, temPart: S.temPart, parts: S.parts, seg: seguroFinal(), e: S.e, ct: S.ct, pg: S.pg, temPet: S.temPet, pets: S.pets }));
   d.cons = CONS; d.quando = now(); d.reg = REGULAMENTO;
